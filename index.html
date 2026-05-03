@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini AI Chat</title>
+    <!-- Google Fonts for a nicer look (optional) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #4285F4; /* Google Blue */
+            --secondary-color: #34A853; /* Google Green */
+            --background-color: #f0f2f5;
+            --card-background: #ffffff;
+            --text-color: #333;
+            --border-color: #e0e0e0;
+            --shadow-light: rgba(0, 0, 0, 0.05);
+            --shadow-medium: rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            padding: 20px;
+            box-sizing: border-box;
+            background: linear-gradient(135deg, var(--background-color) 0%, #e8edf1 100%);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 700px;
+            background: var(--card-background);
+            border-radius: 12px;
+            box-shadow: 0 8px 30px var(--shadow-medium);
+            padding: 30px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 30px;
+            font-weight: 700;
+            font-size: 2.2em;
+        }
+
+        .api-key-section,
+        .search-section {
+            margin-bottom: 25px;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border-radius: 8px;
+            border: 1px solid #eee;
+            box-shadow: 0 2px 10px var(--shadow-light);
+        }
+
+        .api-key-section label,
+        .search-section label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 500;
+            font-size: 0.95em;
+            color: #555;
+        }
+
+        input[type="password"],
+        input[type="text"] {
+            width: calc(100% - 24px);
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1em;
+            outline: none;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+            box-sizing: border-box;
+        }
+
+        input[type="password"]:focus,
+        input[type="text"]:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.2);
+        }
+
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            background-color: var(--primary-color);
+            color: white;
+            font-size: 1em;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            box-shadow: 0 4px 15px var(--shadow-light);
+        }
+
+        button:hover {
+            background-color: #357ae8; /* Darker primary */
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .status-message {
+            margin-top: 15px;
+            font-size: 0.9em;
+            color: #666;
+            min-height: 20px; /* Reserve space */
+        }
+
+        .error {
+            color: #d93025; /* Google Red */
+            font-weight: 500;
+        }
+
+        .success {
+            color: var(--secondary-color);
+            font-weight: 500;
+        }
+
+        .response-container {
+            margin-top: 30px;
+            text-align: left;
+            padding: 20px;
+            background-color: #fcfcfc;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            min-height: 100px; /* Ensure visibility */
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap; /* Preserve whitespace and line breaks for markdown */
+            word-wrap: break-word; /* Break long words */
+            box-shadow: 0 2px 10px var(--shadow-light);
+            line-height: 1.6;
+            font-size: 0.95em;
+            color: #444;
+        }
+
+        .response-container strong {
+            color: var(--primary-color);
+        }
+
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+            display: none; /* Hidden by default */
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+                border-radius: 8px;
+            }
+            h1 {
+                font-size: 1.8em;
+                margin-bottom: 20px;
+            }
+            button {
+                width: 100%;
+                margin-bottom: 10px;
+            }
+            .api-key-section, .search-section {
+                padding: 15px;
+            }
+            .response-container {
+                max-height: 300px;
+            }
+        }
+    </style>
+    <!-- Google Gemini AI SDK -->
+    <script type="module">
+        // Import the SDK here, it will be available globally as GoogleGenerativeAI after this script runs
+        // This is the recommended way for browser environments as of 2024
+        import { GoogleGenerativeAI } from "https://esm.run/@google/generative-ai";
+
+        window.GoogleGenerativeAI = GoogleGenerativeAI; // Make it globally accessible for our script block
+    </script>
+</head>
+<body>
+    <div class="container">
+        <h1>Gemini AI Chat</h1>
+
+        <div class="api-key-section">
+            <label for="apiKeyInput">Enter your Google Gemini API Key:</label>
+            <input type="password" id="apiKeyInput" placeholder="YOUR_GEMINI_API_KEY">
+            <button id="saveApiKeyButton">Save API Key</button>
+            <div id="apiKeyStatus" class="status-message"></div>
+            <p style="font-size: 0.85em; color: #777; margin-top: 15px;">
+                (Get your key from <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color: var(--primary-color); text-decoration: none;">Google AI Studio</a>. Key is stored locally in your browser.)
+            </p>
+        </div>
+
+        <div class="search-section">
+            <label for="promptInput">Ask Gemini AI anything:</label>
+            <input type="text" id="promptInput" placeholder="e.g., Explain quantum physics in simple terms" disabled>
+            <button id="sendMessageButton" disabled>Ask AI</button>
+        </div>
+
+        <div class="loading-spinner" id="loadingSpinner"></div>
+
+        <div class="response-container" id="responseContainer">
+            Welcome! Enter your Gemini API key above to start chatting with the AI.
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const saveApiKeyButton = document.getElementById('saveApiKeyButton');
+        const apiKeyStatus = document.getElementById('apiKeyStatus');
+        const promptInput = document.getElementById('promptInput');
+        const sendMessageButton = document.getElementById('sendMessageButton');
+        const responseContainer = document.getElementById('responseContainer');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+
+        // Gemini AI setup
+        let genAI;
+        const MODEL_NAME = "gemini-pro"; // You can use other models like "gemini-pro-vision" for images
+
+        // Function to initialize Gemini AI with the API key
+        function initializeGemini(apiKey) {
+            if (window.GoogleGenerativeAI) {
+                genAI = new window.GoogleGenerativeAI(apiKey);
+                apiKeyStatus.className = 'status-message success';
+                apiKeyStatus.textContent = 'API Key loaded. Ready to chat!';
+                promptInput.disabled = false;
+                sendMessageButton.disabled = false;
+            } else {
+                apiKeyStatus.className = 'status-message error';
+                apiKeyStatus.textContent = 'Error: GoogleGenerativeAI SDK not loaded. Check console.';
+            }
+        }
+
+        // Load API key from localStorage on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            const storedApiKey = localStorage.getItem('geminiApiKey');
+            if (storedApiKey) {
+                apiKeyInput.value = storedApiKey;
+                initializeGemini(storedApiKey);
+            } else {
+                apiKeyStatus.className = 'status-message';
+                apiKeyStatus.textContent = 'Please enter your API key.';
+                promptInput.disabled = true;
+                sendMessageButton.disabled = true;
+            }
+        });
+
+        // Event listener for saving API key
+        saveApiKeyButton.addEventListener('click', () => {
+            const apiKey = apiKeyInput.value.trim();
+            if (apiKey) {
+                localStorage.setItem('geminiApiKey', apiKey);
+                initializeGemini(apiKey);
+            } else {
+                apiKeyStatus.className = 'status-message error';
+                apiKeyStatus.textContent = 'API Key cannot be empty.';
+            }
+        });
+
+        // Function to send message to Gemini AI
+        async function sendMessage() {
+            const prompt = promptInput.value.trim();
+            if (!prompt) {
+                responseContainer.innerHTML = "<strong class='error'>Please enter a question.</strong>";
+                return;
+            }
+
+            if (!genAI) {
+                responseContainer.innerHTML = "<strong class='error'>API Key not set or Gemini SDK not initialized. Please save your API key.</strong>";
+                return;
+            }
+
+            responseContainer.innerHTML = ''; // Clear previous response
+            loadingSpinner.style.display = 'block'; // Show spinner
+            sendMessageButton.disabled = true;
+            promptInput.disabled = true;
+
+            try {
+                const model = genAI.getGenerativeModel({ model: MODEL_NAME });
+                const result = await model.generateContent(prompt);
+                const response = await result.response;
+                const text = response.text();
+
+                responseContainer.innerHTML = `<strong>You:</strong> ${prompt}<br><br><strong>Gemini:</strong> ${text}`;
+                promptInput.value = ''; // Clear prompt input
+            } catch (error) {
+                console.error("Error generating content:", error);
+                let errorMessage = "An error occurred while fetching the response.";
+                if (error.message.includes("API key not valid")) {
+                    errorMessage = "Invalid API Key. Please check your key and try again.";
+                } else if (error.message.includes("blocked")) {
+                    errorMessage = "The response was blocked by content moderation. Please try a different query.";
+                } else if (error.message.includes("rate limit")) {
+                    errorMessage = "Rate limit exceeded. Please wait a moment and try again.";
+                }
+                responseContainer.innerHTML = `<strong class='error'>Error:</strong> ${errorMessage}`;
+            } finally {
+                loadingSpinner.style.display = 'none'; // Hide spinner
+                sendMessageButton.disabled = false;
+                promptInput.disabled = false;
+                promptInput.focus(); // Focus back on input
+            }
+        }
+
+        // Event listeners for sending message
+        sendMessageButton.addEventListener('click', sendMessage);
+        promptInput.addEventListener('keypress', (event) => {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        });
+    </script>
+</body>
+</html>
